@@ -1,1 +1,11 @@
-# laporan-perjalanan
+# Sistem Laporan Perjalanan — MVP
+1. Buat proyek di https://supabase.com. Jalankan schema.sql sekali di SQL Editor pada proyek baru.
+2. Authentication > Providers: nonaktifkan pendaftaran publik. Buat pengguna melalui Authentication > Users > Add user. Salin UUID admin pertama, lalu jalankan `update public.profiles set role='admin' where id='UUID_ADMIN';` di SQL Editor. Admin dapat mengubah peran akun lain di aplikasi. Jangan memasukkan service_role key ke frontend.
+3. Isi config.js dengan Project URL dan publishable/anon key Supabase.
+4. Buat repository publik baru di https://github.com/new bernama laporan-perjalanan. Upload index.html, app.js, config.js, README.md, schema.sql. Settings > Pages > Deploy from a branch > main / root > Save. Buka URL yang ditampilkan GitHub Pages. Gunakan HTTPS agar GPS bekerja.
+5. Uji dengan tiga akun berbeda: karyawan membuat draft, mengajukan, atasan menolak, karyawan merevisi dan mengajukan ulang, atasan menyetujui. Pastikan akun karyawan lain tidak bisa membaca laporan tersebut. Uji PDF via dialog cetak browser, Excel, GPS, foto, dan akses HP.
+
+Catatan: MVP belum diuji terhadap Supabase live. Foto maksimal tiga disimpan sebagai JPEG terkompresi di JSON database (bukan Storage terpisah); pantau kuota. Tanda tangan berupa gambar, bukan tanda tangan elektronik tersertifikasi. Peta berupa tautan OpenStreetMap. Semua atasan dapat melihat laporan seluruh karyawan. Admin mengubah peran berdasarkan UUID; pembuatan akun dilakukan di dashboard Supabase. PDF memakai cetak browser. Jangan unggah data laporan nyata ke repository. CDN eksternal diperlukan. Untuk produksi, lakukan audit keamanan, pengujian akses, backup dan tetapkan kebijakan retensi data. Jangan gunakan untuk data sensitif sebelum pengujian.
+
+## Versi fleksibel 1.1
+Formal/nonformal; hanya nama, tujuan, tanggal mulai wajib. Biaya, foto, bukti PDF/JPG/PNG (3 x 1 MB), GPS, tanda tangan, tanggal akhir dan catatan opsional. Simpan draft, ajukan approval, atau simpan tanpa approval (status selesai, bukan disetujui). Bukti tersimpan dalam JSON dan dapat diunduh dari riwayat; Excel memuat nama bukti, bukan file. PDF cetak tidak menyertakan isi lampiran PDF. Untuk database versi lama, jalankan migration.sql, bukan schema.sql ulang.

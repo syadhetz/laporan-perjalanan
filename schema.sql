@@ -1,0 +1,14 @@
+create table public.profiles(id uuid primary key references auth.users on delete cascade, role text not null default 'karyawan' check(role in ('admin','karyawan','atasan')));
+create function public.new_user() returns trigger language plpgsql security definer set search_path=public as $$ begin insert into profiles(id) values(new.id); return new; end $$;
+create trigger slp_new_user after insert on auth.users for each row execute function public.new_user();
+create function public.my_role() returns text language sql stable security definer set search_path=public as $$ select role from profiles where id=auth.uid() $$;
+create table public.reports(id uuid primary key default gen_random_uuid(), owner uuid not null default auth.uid() references auth.users, data jsonb not null, status text not null default 'draft' check(status in ('draft','diajukan','disetujui','ditolak','selesai')), note text, reviewer uuid, reviewed_at timestamptz, created_at timestamptz default now());
+alter table profiles enable row level security; alter table reports enable row level security;
+create policy profile_read on profiles for select to authenticated using(id=auth.uid() or my_role()='admin');
+create policy profile_admin on profiles for update to authenticated using(my_role()='admin') with check(my_role()='admin');
+create policy report_read on reports for select to authenticated using(owner=auth.uid() or my_role() in ('admin','atasan'));
+create policy report_insert on reports for insert to authenticated with check(owner=auth.uid() and status='draft' and my_role() in ('admin','karyawan'));
+create policy report_edit on reports for update to authenticated using(owner=auth.uid() and status in ('draft','ditolak') and my_role() in ('admin','karyawan')) with check(owner=auth.uid() and status in ('draft','diajukan','selesai'));
+revoke update on reports from authenticated; grant update(data,status) on reports to authenticated;
+create function public.review_report(rid uuid, decision text, reason text) returns void language plpgsql security definer set search_path=public as $$ begin if my_role() is distinct from 'atasan' or decision not in ('disetujui','ditolak') or (decision='ditolak' and coalesce(trim(reason),'')='') then raise exception 'Tidak diizinkan'; end if; update reports set status=decision,note=reason,reviewer=auth.uid(),reviewed_at=now() where id=rid and status='diajukan' and owner<>auth.uid(); if not found then raise exception 'Laporan tidak tersedia'; end if; end $$;
+revoke all on function public.review_report(uuid,text,text) from public; grant execute on function public.review_report(uuid,text,text) to authenticated;
